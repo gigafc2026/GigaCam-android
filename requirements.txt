@@ -1,0 +1,7 @@
+pillow>=10.0
+cryptography>=42.0
+
+# Hanya dipakai oleh tes: klien WebSocket standar sebagai pembanding
+# implementasi di master/wsserver.py. Master sendiri tidak membutuhkannya.
+websockets>=13.0
+pytest>=8.0

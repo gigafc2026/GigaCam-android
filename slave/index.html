@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1"
+    />
+    <meta name="theme-color" content="#0b0f14" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <title>Giga MasterCam — Kamera HP</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="dot" id="statusDot" aria-hidden="true"></span>
+        <span>Giga MasterCam</span>
+      </div>
+      <span class="pill" id="slotPill">belum tersambung</span>
+    </header>
+
+    <main>
+      <!-- Peringatan konteks tidak aman -->
+      <section class="card warn hidden" id="insecureCard">
+        <h2>Kamera belum bisa dipakai</h2>
+        <p id="insecureText">
+          Browser hanya mengizinkan kamera lewat HTTPS. Buka alamat ini dengan
+          <b>https://</b> dan terima peringatan sertifikat (Lanjutan → Lanjutkan).
+        </p>
+        <a class="button ghost" id="httpsLink" href="#">Buka versi HTTPS</a>
+      </section>
+
+      <!-- 1. Pairing -->
+      <section class="card" id="pairView">
+        <h1>Hubungkan ke komputer</h1>
+        <p class="muted">
+          Masukkan PIN 6 digit yang tampil di aplikasi Giga MasterCam di PC, lalu izinkan
+          akses kamera.
+        </p>
+
+        <label class="field">
+          <span>PIN</span>
+          <input
+            id="pinInput"
+            type="tel"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+            placeholder="123456"
+          />
+        </label>
+
+        <label class="field">
+          <span>Nama HP</span>
+          <input id="nameInput" type="text" maxlength="32" placeholder="HP saya" />
+        </label>
+
+        <button class="button primary" id="pairButton">Sambungkan</button>
+        <p class="error hidden" id="pairError"></p>
+        <p class="hint" id="serverHint"></p>
+      </section>
+
+      <!-- 2. Kamera -->
+      <section id="camView" class="hidden">
+        <div class="preview">
+          <video id="video" playsinline muted autoplay></video>
+          <canvas id="canvas" class="hidden"></canvas>
+          <div class="overlay" id="overlay">
+            <span id="overlayText">Kamera mati</span>
+          </div>
+          <div class="badge" id="slotBadge">Slot -</div>
+        </div>
+
+        <div class="stats">
+          <div><b id="statFps">0</b><span>fps terkirim</span></div>
+          <div><b id="statRate">0</b><span>Mbps</span></div>
+          <div><b id="statSize">-</b><span>resolusi</span></div>
+        </div>
+
+        <div class="controls">
+          <label class="field compact">
+            <span>Kamera</span>
+            <select id="facingSelect">
+              <option value="environment">Belakang</option>
+              <option value="user">Depan</option>
+            </select>
+          </label>
+          <label class="field compact">
+            <span>Resolusi</span>
+            <select id="resSelect"></select>
+          </label>
+          <label class="field compact">
+            <span>Kualitas</span>
+            <select id="qualitySelect">
+              <option value="0.45">Hemat</option>
+              <option value="0.62" selected>Seimbang</option>
+              <option value="0.8">Tajam</option>
+            </select>
+          </label>
+          <label class="field compact">
+            <span>Frame rate</span>
+            <select id="fpsSelect">
+              <option value="15">15 fps</option>
+              <option value="24" selected>24 fps</option>
+              <option value="30">30 fps</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button class="button primary" id="startButton">Mulai kirim</button>
+          <button class="button ghost" id="stopButton" disabled>Berhenti</button>
+          <button class="button ghost" id="resetButton">Ganti PIN</button>
+        </div>
+
+        <p class="error hidden" id="camError"></p>
+        <p class="hint">
+          Biarkan layar tetap menyala. Semua data hanya lewat Wi-Fi lokal, tidak
+          melewati internet.
+        </p>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

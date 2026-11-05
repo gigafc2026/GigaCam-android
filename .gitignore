@@ -1,0 +1,9 @@
+__pycache__/
+.freebuff/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+data/certs/
+*.log
+.DS_Store

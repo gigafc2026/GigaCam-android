@@ -1,0 +1,146 @@
+"""Tes jalur HTTPS/WSS: sertifikat self-signed + streaming terenkripsi.
+
+Browser HP hanya memberi akses kamera pada origin aman, jadi jalur ini yang
+dipakai di lapangan. Klien di tes memakai sertifikat tanpa verifikasi karena
+sertifikatnya memang self-signed.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import socket
+import ssl
+import time
+import urllib.request
+
+import pytest
+from PIL import Image
+
+from master.config import SLAVE_DIR
+from master.hub import Hub
+from master.server import MasterServer
+
+pytest.importorskip("cryptography")
+websockets_sync = pytest.importorskip("websockets.sync.client")
+
+from master.tls import ensure_cert, local_ipv4s  # noqa: E402
+
+
+def free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+def jpeg(width=64, height=36) -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", (width, height), (200, 40, 90)).save(buffer, "JPEG")
+    return buffer.getvalue()
+
+
+def test_certificate_is_created_and_reused(tmp_path):
+    created = ensure_cert(tmp_path)
+    assert created is not None, "sertifikat gagal dibuat"
+    cert_path, key_path = created
+    assert cert_path.exists() and key_path.exists()
+    assert b"BEGIN CERTIFICATE" in cert_path.read_bytes()
+
+    again = ensure_cert(tmp_path)
+    assert again == created
+    assert cert_path.read_bytes() == again[0].read_bytes()
+
+    from cryptography import x509
+
+    certificate = x509.load_pem_x509_certificate(cert_path.read_bytes())
+    san = certificate.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+    ips = {str(entry) for entry in san.get_values_for_type(x509.IPAddress)}
+    assert set(local_ipv4s()) <= ips
+
+
+@pytest.fixture()
+def secure_server(tmp_path):
+    tls = ensure_cert(tmp_path)
+    assert tls is not None
+    hub = Hub(pin="123456")
+    server = MasterServer(
+        hub,
+        host="127.0.0.1",
+        http_port=free_port(),
+        redirect_port=None,
+        slave_dir=SLAVE_DIR,
+        tls=tls,
+    )
+    server.start()
+    assert server.wait_ready(10)
+    assert server.secure is True
+    yield server
+    server.stop()
+
+
+def test_https_serves_slave_page(secure_server):
+    context = ssl._create_unverified_context()  # noqa: S323 - sertifikat self-signed
+    url = f"https://127.0.0.1:{secure_server.http_port}/api/info"
+    with urllib.request.urlopen(url, timeout=5, context=context) as response:
+        info = json.loads(response.read())
+    assert info["secureContext"] is True
+    # Origin yang sama dengan halaman: HP tidak perlu menerima sertifikat dua kali.
+    assert info["wsUrl"] == f"wss://127.0.0.1:{secure_server.http_port}/ws"
+
+
+def test_wss_stream_over_tls(secure_server):
+    context = ssl._create_unverified_context()  # noqa: S323
+    status, body, _ = _post_json(
+        f"https://127.0.0.1:{secure_server.http_port}/api/pair",
+        {"pin": "123456", "deviceId": "tls-dev", "name": "HP TLS"},
+        context,
+    )
+    assert status == 200, body
+    token = json.loads(body)["token"]
+
+    with contextlib.ExitStack() as stack:
+        connection = stack.enter_context(
+            websockets_sync.connect(
+                f"wss://127.0.0.1:{secure_server.http_port}/ws",
+                ssl=context,
+                open_timeout=5,
+            )
+        )
+        connection.send(
+            json.dumps(
+                {"type": "hello", "token": token, "deviceId": "tls-dev", "name": "HP TLS"}
+            )
+        )
+        assert json.loads(connection.recv(timeout=5))["type"] == "welcome"
+        connection.send(jpeg())
+
+        deadline = time.time() + 5
+        camera = None
+        while time.time() < deadline:
+            with urllib.request.urlopen(
+                f"https://127.0.0.1:{secure_server.http_port}/api/status",
+                timeout=5,
+                context=context,
+            ) as response:
+                payload = json.loads(response.read())
+            if payload["cameras"]:
+                camera = payload["cameras"][0]
+                break
+            time.sleep(0.05)
+
+    assert camera is not None
+    assert camera["width"] == 64 and camera["height"] == 36
+    assert camera["name"] == "HP TLS"
+
+
+def _post_json(url: str, payload: dict, context):
+    data = json.dumps(payload).encode()
+    request = urllib.request.Request(
+        url, data=data, method="POST", headers={"Content-Type": "application/json"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=5, context=context) as response:
+            return response.status, response.read(), dict(response.headers)
+    except urllib.error.HTTPError as error:
+        return error.code, error.read(), dict(error.headers)
