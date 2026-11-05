@@ -368,3 +368,33 @@ android\build_apk.bat    :: -> dist\GigaCam-1.0.0.apk
 - **APK**: butuh JDK 17+ (`JAVA_HOME`) dan Android SDK (`ANDROID_HOME`, default
   `D:\android-sdk`). `gradlew` sudah disertakan; proyeknya Java murni tanpa
   dependensi eksternal sehingga build cepat (~45 detik).
+
+### Rilis otomatis di GitHub
+
+`.github/workflows/release.yml` membangun kedua artefak di runner GitHub pada
+setiap push ke `main`, dan menerbitkan **GitHub Release** (beserta
+`SHA256SUMS.txt`) saat tag `v*` didorong:
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+**Keystore rilis tidak pernah masuk repo.** Isinya disimpan sebagai Actions
+secret terenkripsi:
+
+| Secret | Isi |
+|---|---|
+| `GIGACAM_KEYSTORE_BASE64` | isi berkas `.jks` dalam base64 (±4 KB) |
+| `GIGACAM_STORE_PASSWORD` | password keystore |
+| `GIGACAM_KEY_PASSWORD` | password key (alias `gigacam`) |
+
+Workflow mendekode keystore ke `android/keystore/release.jks` hanya di dalam
+runner. Untuk build lokal bertanda tangan rilis, taruh `.jks` di
+`android/keystore/` dan buat `android/keystore.properties` (keduanya diabaikan
+git); tanpa itu `build_apk.bat` memakai debug key.
+
+Sertifikat rilis — catat untuk verifikasi: `CN=Giga MasterCam`, RSA 4096,
+berlaku sampai 23 Maret 2054, `SHA256:
+05:C0:97:F9:83:C2:2D:14:3A:1A:35:6B:A1:4F:47:D1:04:51:CE:4F:9D:CF:92:0B:36:A2:0B:13:EA:5E:E3:B1`.
+Simpan keystore-nya: APK yang sudah terpasang hanya bisa diperbarui dengan kunci
+yang sama.

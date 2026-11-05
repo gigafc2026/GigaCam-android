@@ -2,6 +2,16 @@ plugins {
     id 'com.android.application'
 }
 
+// Keystore rilis TIDAK disimpan di repo. Di CI, workflow menulis
+// android/keystore.properties + android/keystore/release.jks dari Actions secret.
+// Untuk build lokal, taruh berkas yang sama (keduanya diabaikan git).
+def keystorePropsFile = rootProject.file("keystore.properties")
+def hasReleaseKeystore = keystorePropsFile.exists()
+def keystoreProps = new Properties()
+if (hasReleaseKeystore) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
 android {
     namespace 'id.gigamastercam.slave'
     compileSdk 35
@@ -14,13 +24,23 @@ android {
         versionName '1.0.0'
     }
 
+    signingConfigs {
+        release {
+            if (hasReleaseKeystore) {
+                storeFile rootProject.file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
-            // APK rilis ditandatangani dengan debug key agar bisa langsung
-            // dipasang (sideload) tanpa keystore. Untuk Play Store, ganti
-            // dengan keystore produksi.
-            signingConfig signingConfigs.debug
+            // Kunci rilis bila tersedia; kalau tidak, debug key supaya APK tetap
+            // bisa dipasang (sideload).
+            signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
         }
     }
 
