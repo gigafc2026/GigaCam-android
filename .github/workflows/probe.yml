@@ -1,0 +1,92 @@
+name: Probe lingkungan CI
+
+# Sementara: menulis fakta lingkungan runner ke branch supaya bisa diperiksa
+# tanpa akses ke log Actions. Dihapus setelah build rilis terbukti jalan.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Kumpulkan info
+        run: |
+          {
+            echo "# Probe Linux runner"
+            echo "tanggal: $(date -u)"
+            echo
+            echo "## python"
+            python3 --version
+            echo
+            echo "## java"
+            java -version 2>&1 || true
+            echo
+            echo "## ANDROID_HOME"
+            echo "${ANDROID_HOME:-<kosong>}"
+            echo
+            echo "## platforms"
+            ls "$ANDROID_HOME/platforms" 2>&1 || true
+            echo
+            echo "## build-tools"
+            ls "$ANDROID_HOME/build-tools" 2>&1 || true
+            echo
+            echo "## sdkmanager"
+            command -v sdkmanager || echo "<tidak di PATH>"
+            sdkmanager --list_installed 2>&1 | head -30 || true
+            echo
+            echo "## openssl"
+            openssl version
+          } > ci-probe.txt
+          cat ci-probe.txt
+
+      - name: Simpan hasil ke branch
+        run: |
+          git config user.name "ci-probe"
+          git config user.email "ci-probe@users.noreply.github.com"
+          git checkout -B ci-probe
+          git add ci-probe.txt
+          git commit -m "ci: hasil probe linux" || echo "tanpa perubahan"
+          git push -f origin ci-probe
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Kumpulkan info
+        shell: bash
+        run: |
+          {
+            echo "# Probe Windows runner"
+            echo
+            echo "python: $(python --version 2>&1)"
+            echo
+            echo "## python terpasang"
+            py -0p 2>&1 || true
+            echo
+            echo "## paket relevan"
+            python -m pip list 2>&1 | grep -i -E "pyinstaller|pillow|numpy|cryptography" || echo "(belum ada)"
+          } > ci-probe-windows.txt
+          cat ci-probe-windows.txt
+
+      - name: Simpan hasil ke branch
+        shell: bash
+        run: |
+          git config user.name "ci-probe"
+          git config user.email "ci-probe@users.noreply.github.com"
+          git checkout -B ci-probe-windows
+          git add ci-probe-windows.txt
+          git commit -m "ci: hasil probe windows" || echo "tanpa perubahan"
+          git push -f origin ci-probe-windows
