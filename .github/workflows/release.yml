@@ -61,20 +61,25 @@ jobs:
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager "platforms;android-35" "build-tools;35.0.0" > /dev/null
 
-      - name: Tulis keystore dari Actions secret
+      - name: Buka keystore rilis dari berkas terenkripsi
         env:
-          KEYSTORE_BASE64: ${{ secrets.GIGACAM_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSPHRASE: ${{ secrets.GIGACAM_KEYSTORE_PASSPHRASE }}
           STORE_PASSWORD: ${{ secrets.GIGACAM_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.GIGACAM_KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Secret GIGACAM_KEYSTORE_BASE64 kosong."
+          if [ -z "$KEYSTORE_PASSPHRASE" ]; then
+            echo "::error::Secret GIGACAM_KEYSTORE_PASSPHRASE kosong."
             exit 1
           fi
           mkdir -p android/keystore
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > android/keystore/release.jks
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+            -in keystore/gigacam-release.jks.enc \
+            -out android/keystore/release.jks \
+            -pass env:KEYSTORE_PASSPHRASE
           printf 'storeFile=keystore/release.jks\nstorePassword=%s\nkeyAlias=gigacam\nkeyPassword=%s\n' \
             "$STORE_PASSWORD" "$KEY_PASSWORD" > android/keystore.properties
+          "$JAVA_HOME/bin/keytool" -list -keystore android/keystore/release.jks \
+            -alias gigacam -storepass "$STORE_PASSWORD" | head -3
 
       - name: Build APK rilis
         working-directory: android

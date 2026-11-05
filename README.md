@@ -379,19 +379,21 @@ setiap push ke `main`, dan menerbitkan **GitHub Release** (beserta
 git tag v1.0.0 && git push origin v1.0.0
 ```
 
-**Keystore rilis tidak pernah masuk repo.** Isinya disimpan sebagai Actions
-secret terenkripsi:
+**Keystore rilis tidak disimpan sebagai berkas terbuka.** Yang masuk repo hanya
+`keystore/gigacam-release.jks.enc` — keystore terenkripsi AES-256 (PBKDF2,
+200.000 iterasi). Kunci pembukanya ada di Actions secret, bukan di repo:
 
 | Secret | Isi |
 |---|---|
-| `GIGACAM_KEYSTORE_BASE64` | isi berkas `.jks` dalam base64 (±4 KB) |
+| `GIGACAM_KEYSTORE_PASSPHRASE` | passphrase untuk membuka `.jks.enc` |
 | `GIGACAM_STORE_PASSWORD` | password keystore |
 | `GIGACAM_KEY_PASSWORD` | password key (alias `gigacam`) |
 
-Workflow mendekode keystore ke `android/keystore/release.jks` hanya di dalam
-runner. Untuk build lokal bertanda tangan rilis, taruh `.jks` di
-`android/keystore/` dan buat `android/keystore.properties` (keduanya diabaikan
-git); tanpa itu `build_apk.bat` memakai debug key.
+Workflow membuka keystore ke `android/keystore/release.jks` hanya di dalam
+runner, memeriksanya dengan `keytool`, lalu membangun APK. Cara membuka secara
+lokal ada di `keystore/README.md`. Untuk build lokal bertanda tangan rilis,
+taruh `.jks` asli di `android/keystore/` dan buat `android/keystore.properties`
+(keduanya diabaikan git); tanpa itu `build_apk.bat` memakai debug key.
 
 Sertifikat rilis — catat untuk verifikasi: `CN=Giga MasterCam`, RSA 4096,
 berlaku sampai 23 Maret 2054, `SHA256:
