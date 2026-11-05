@@ -56,10 +56,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Siapkan Android SDK
+      - name: Periksa Android SDK
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          # Runner GitHub sudah membawa platform android-35 dan build-tools 35.
+          # sdkmanager tidak ada di PATH, jadi jangan bergantung padanya.
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms"
+          ls "$ANDROID_HOME/build-tools"
 
       - name: Buka keystore rilis dari berkas terenkripsi
         env:
