@@ -2,13 +2,23 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 APP_NAME = "Giga MasterCam"
 VERSION = "1.0.0"
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-SLAVE_DIR = BASE_DIR / "slave"
+if getattr(sys, "frozen", False):
+    # Dibundel PyInstaller: aset ikut di dalam exe (folder sementara _MEIPASS),
+    # sedangkan data pengguna disimpan di samping .exe supaya tidak hilang
+    # setiap program ditutup.
+    BASE_DIR = Path(sys.executable).resolve().parent
+    _RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", BASE_DIR))
+    SLAVE_DIR = _RESOURCE_DIR / "slave"
+else:
+    BASE_DIR = Path(__file__).resolve().parent.parent
+    SLAVE_DIR = BASE_DIR / "slave"
+
 DATA_DIR = BASE_DIR / "data"
 CERT_DIR = DATA_DIR / "certs"
 

@@ -291,4 +291,80 @@ tests/
   test_slave_assets.py test_ws_protocol.py
 run_master.bat
 requirements.txt
+build_exe.bat            skrip build exe (PyInstaller)
+GigaMasterCam.spec       resep build exe (aset, ikon, biner cryptography)
+launcher.py              titik masuk untuk exe
+assets/gigamastercam.ico ikon aplikasi
+tools/make_icons.py      pembuat ikon (.ico + mipmap Android)
+android/                 proyek Android: satu Activity Java, tanpa dependensi
+dist/                    hasil build (tidak masuk repo)
+release/                 exe + apk siap pakai
 ```
+
+## Aplikasi siap pakai: `.exe` dan `.apk`
+
+Dua artefak yang bisa langsung dipakai ada di `release/`:
+
+| Berkas | Untuk | Cara pakai |
+|---|---|---|
+| `Giga MasterCam.exe` | PC Windows | Klik dua kali. Data dan sertifikat dibuat otomatis di folder `data` sebelah exe. Tanpa perlu Python. |
+| `GigaCam-1.0.0.apk` | HP Android | Pasang sekali per HP (sideload), lalu masukkan alamat PC. |
+
+### Master sebagai exe
+
+- Python, Pillow, numpy, cryptography, dan halaman HP semuanya terbungkus dalam
+  satu file (~34 MB). Folder `master/` dan `slave/` tidak perlu ikut disalin.
+- Data pengguna (sertifikat HTTPS) disimpan di `data\certs` **di samping exe**,
+  bukan di folder sementara, supaya HP tidak perlu menerima sertifikat baru
+  setiap program dijalankan.
+- Opsi baris perintah tetap sama (`--pin`, `--http-port`, `--no-vcam`,
+  `--headless`), misalnya dari Command Prompt:
+  `"Giga MasterCam.exe" --pin 123456`.
+- Windows SmartScreen akan memperingatkan karena exe tidak ditandatangani secara
+  komersial: pilih **More info → Run anyway**.
+
+### Slave sebagai APK
+
+APK `GigaCam` adalah pembungkus native dari halaman yang sama yang disajikan
+master. Setelah tersambung, tampilannya — PIN, pilih kamera depan/belakang,
+resolusi, kualitas, fps, statistik — identik dengan versi browser, karena memang
+halaman itu yang berjalan di dalamnya.
+
+Yang ditambahkan pembungkusnya:
+
+- Menyimpan alamat PC (mis. `192.168.100.111:8443`), jadi aplikasi langsung
+  tersambung saat dibuka. Tombol Back kembali ke layar alamat (ganti PC), Back
+  lagi keluar.
+- Meminta izin kamera/mikrofon sebagai aplikasi Android biasa, sekali saat
+  pertama jalan.
+- Menerima sertifikat HTTPS buatan master **hanya** untuk alamat yang Anda
+  masukkan, bukan mematikan pemeriksaan sertifikat secara global.
+- Layar tetap menyala selama streaming.
+
+#### Memasang di HP
+
+1. Pindahkan `GigaCam-1.0.0.apk` ke HP (kabel USB, Google Drive, atau
+   `adb install GigaCam-1.0.0.apk`).
+2. Buka berkasnya dan izinkan **Instal dari sumber tidak dikenal** untuk aplikasi
+   pengelola berkas.
+3. Buka **Giga MasterCam**, isi alamat PC yang tertera di jendela master, tekan
+   **Sambungkan**, lalu izinkan kamera.
+4. Masukkan PIN, tekan **Sambungkan**, lalu **Mulai kirim**.
+
+Syarat: HP dan PC di Wi-Fi yang sama dan master sedang berjalan. APK ini
+ditandatangani debug key — cukup untuk dipasang sendiri, belum untuk Play Store.
+
+### Membangun ulang
+
+```bat
+build_exe.bat            :: -> dist\Giga MasterCam.exe
+android\build_apk.bat    :: -> dist\GigaCam-1.0.0.apk
+```
+
+- **exe**: butuh Python **3.14** + PyInstaller; `build_exe.bat` memasang
+  dependensinya sendiri. Python 3.15 belum dipakai karena freeze `cryptography`
+  50 di sana gagal (`DLL load failed while importing _rust`) sehingga aplikasi
+  diam-diam turun ke HTTP tanpa TLS.
+- **APK**: butuh JDK 17+ (`JAVA_HOME`) dan Android SDK (`ANDROID_HOME`, default
+  `D:\android-sdk`). `gradlew` sudah disertakan; proyeknya Java murni tanpa
+  dependensi eksternal sehingga build cepat (~45 detik).

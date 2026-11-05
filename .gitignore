@@ -1,5 +1,8 @@
 __pycache__/
 .freebuff/
+.tooling/
+dist/
+build/
 *.py[cod]
 .pytest_cache/
 .venv/
@@ -7,3 +10,12 @@ venv/
 data/certs/
 *.log
 .DS_Store
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.iml
+*.keystore

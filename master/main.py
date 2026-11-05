@@ -19,6 +19,18 @@ from .tls import ensure_cert
 from .vcam import VirtualCamera, obs_virtual_camera_installed, obs_virtual_camera_ready
 
 
+def _echo(text: str = "") -> None:
+    """Tulis ke konsol tanpa gagal saat build --windowed (sys.stdout = None)."""
+    stream = sys.stdout
+    if stream is None:
+        return
+    try:
+        stream.write(text + "\n")
+        stream.flush()
+    except (OSError, ValueError):
+        return
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="giga-mastercam",
@@ -87,11 +99,11 @@ def run(args: argparse.Namespace) -> int:
     if not args.no_tls:
         tls = ensure_cert(config.CERT_DIR)
         if tls is None:
-            print("[!] Sertifikat HTTPS tidak bisa dibuat.")
-            print("    Pasang dulu: pip install cryptography")
-            print("    Tanpa HTTPS, browser HP akan memblokir kamera.")
-    else:
-        print("[!] Mode --no-tls: browser modern memblokir kamera pada HTTP biasa.")
+            _echo("[!] Sertifikat HTTPS tidak bisa dibuat.")
+            _echo("    Pasang dulu: pip install cryptography")
+            _echo("    Tanpa HTTPS, browser HP akan memblokir kamera.")
+        else:
+            _echo("[!] Mode --no-tls: browser modern memblokir kamera pada HTTP biasa.")
 
     vcam = VirtualCamera(
         hub,
@@ -110,13 +122,12 @@ def run(args: argparse.Namespace) -> int:
     try:
         server.start()
     except OSError as exc:
-        print(f"[x] Port tidak bisa dipakai: {exc}")
-        print("    Coba port lain, misal: --http-port 9443")
+        _echo(f"[x] Port tidak bisa dipakai: {exc}")
+        _echo("    Coba port lain, misal: --http-port 9443")
         return 1
 
     vcam.start()
-    print(banner(server, hub, vcam))
-    sys.stdout.flush()
+    _echo(banner(server, hub, vcam))
 
     def shutdown() -> None:
         vcam.stop()
@@ -130,13 +141,13 @@ def run(args: argparse.Namespace) -> int:
             try:
                 from .ui import run_ui
             except Exception as exc:  # tkinter tidak tersedia
-                print(f"[!] UI desktop tidak bisa dibuka ({exc}); jalan mode headless.")
+                _echo(f"[!] UI desktop tidak bisa dibuka ({exc}); jalan mode headless.")
                 while True:
                     time.sleep(0.5)
             else:
                 run_ui(hub, server, vcam, on_close=shutdown)
     except KeyboardInterrupt:
-        print("\nBerhenti…")
+        _echo("\nBerhenti…")
     finally:
         shutdown()
     return 0
@@ -145,7 +156,7 @@ def run(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     if args.width % 2 or args.height % 2:
-        print("[x] --width dan --height harus angka genap (format NV12).")
+        _echo("[x] --width dan --height harus angka genap (format NV12).")
         return 2
     return run(args)
 
