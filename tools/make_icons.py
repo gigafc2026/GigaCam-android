@@ -3,7 +3,7 @@
     python tools/make_icons.py
 
 Menghasilkan:
-    assets/gigamastercam.ico
+    assets/gigacam.ico
     android/app/src/main/res/mipmap-*/ic_launcher.png
 """
 
@@ -14,7 +14,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-ICO_PATH = BASE_DIR / "assets" / "gigamastercam.ico"
+ICO_PATH = BASE_DIR / "assets" / "gigacam.ico"
 ANDROID_RES = BASE_DIR / "android" / "app" / "src" / "main" / "res"
 
 BG = (11, 15, 20, 255)

@@ -13,9 +13,9 @@ import json
 import socket
 from pathlib import Path
 
-CERT_NAME = "gigamastercam-cert.pem"
-KEY_NAME = "gigamastercam-key.pem"
-META_NAME = "gigamastercam-cert.json"
+CERT_NAME = "gigacam-cert.pem"
+KEY_NAME = "gigacam-key.pem"
+META_NAME = "gigacam-cert.json"
 VALID_DAYS = 3650
 RENEW_BEFORE_DAYS = 15
 
@@ -104,7 +104,7 @@ def _generate(cert_path: Path, key_path: Path, ips: list[str]) -> tuple[Path, Pa
 
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     now = _dt.datetime.now()
-    hostname = socket.gethostname() or "gigamastercam"
+    hostname = socket.gethostname() or "gigacam"
 
     names: list[x509.GeneralName] = [
         x509.DNSName("localhost"),
@@ -119,8 +119,8 @@ def _generate(cert_path: Path, key_path: Path, ips: list[str]) -> tuple[Path, Pa
 
     subject = x509.Name(
         [
-            x509.NameAttribute(NameOID.COMMON_NAME, "Giga MasterCam"),
-            x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Giga MasterCam"),
+            x509.NameAttribute(NameOID.COMMON_NAME, "GigaCam"),
+            x509.NameAttribute(NameOID.ORGANIZATION_NAME, "GigaCam"),
         ]
     )
     cert = (

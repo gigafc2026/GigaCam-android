@@ -33,7 +33,7 @@ def _echo(text: str = "") -> None:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        prog="giga-mastercam",
+        prog="gigacam",
         description="Terima kamera HP lewat Wi-Fi dan jadikan virtual camera di PC.",
     )
     parser.add_argument("--pin", default=None, help="PIN 6 digit (default: acak)")

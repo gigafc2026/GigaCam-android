@@ -29,20 +29,20 @@ jobs:
         run: python tools/make_icons.py
 
       - name: Build exe
-        run: python -m PyInstaller --noconfirm --clean GigaMasterCam.spec
+        run: python -m PyInstaller --noconfirm --clean GigaCam.spec
 
       - name: Hash
         shell: bash
         run: |
           cd dist
-          sha256sum "Giga MasterCam.exe" > exe.sha256
+          sha256sum "GigaCam.exe" > exe.sha256
           cat exe.sha256
 
       - uses: actions/upload-artifact@v4
         with:
           name: exe
           path: |
-            dist/Giga MasterCam.exe
+            dist/GigaCam.exe
             dist/exe.sha256
 
   android-apk:
@@ -98,16 +98,16 @@ jobs:
       - name: Siapkan artefak
         run: |
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk dist/GigaCam-1.0.0.apk
+          cp android/app/build/outputs/apk/release/app-release.apk dist/GigaCam-1.1.0.apk
           cd dist
-          sha256sum GigaCam-1.0.0.apk > apk.sha256
+          sha256sum GigaCam-1.1.0.apk > apk.sha256
           cat apk.sha256
 
       - uses: actions/upload-artifact@v4
         with:
           name: apk
           path: |
-            dist/GigaCam-1.0.0.apk
+            dist/GigaCam-1.1.0.apk
             dist/apk.sha256
 
   release:

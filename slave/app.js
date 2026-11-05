@@ -1,6 +1,6 @@
 'use strict';
 
-/* Giga MasterCam — halaman kamera HP. Menangkap kamera dan mengirim JPEG via WSS. */
+/* GigaCam — halaman kamera HP. Menangkap kamera dan mengirim JPEG via WSS. */
 
 const $ = (id) => document.getElementById(id);
 
@@ -44,16 +44,16 @@ function uuid() {
 
 const state = {
   info: null,
-  token: localStorage.getItem('gigamastercam.token') || '',
+  token: localStorage.getItem('gigacam.token') || '',
   deviceId: (() => {
-    let id = localStorage.getItem('gigamastercam.device');
+    let id = localStorage.getItem('gigacam.device');
     if (!id) {
       id = uuid();
-      localStorage.setItem('gigamastercam.device', id);
+      localStorage.setItem('gigacam.device', id);
     }
     return id;
   })(),
-  deviceName: localStorage.getItem('gigamastercam.name') || '',
+  deviceName: localStorage.getItem('gigacam.name') || '',
   ws: null,
   wsPingTimer: null,
   stream: null,
@@ -162,7 +162,7 @@ async function init() {
     // Master dijalankan dengan --no-tls: tidak ada versi HTTPS untuk dituju.
     els.insecureText.textContent =
       'Master berjalan tanpa HTTPS, sehingga browser memblokir kamera. ' +
-      'Jalankan ulang Giga MasterCam tanpa opsi --no-tls, lalu muat ulang halaman ini.';
+      'Jalankan ulang GigaCam tanpa opsi --no-tls, lalu muat ulang halaman ini.';
     show(els.httpsLink, false);
     show(els.insecureCard, true);
   } else if (insecure) {
@@ -223,7 +223,7 @@ function buildResolutionOptions() {
 async function pair(pin) {
   const name = (els.nameInput.value || '').trim() || 'HP';
   state.deviceName = name;
-  localStorage.setItem('gigamastercam.name', name);
+  localStorage.setItem('gigacam.name', name);
   const res = await fetch('/api/pair', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -234,7 +234,7 @@ async function pair(pin) {
     throw new Error(data.error || 'Pairing gagal (' + res.status + ')');
   }
   state.token = data.token;
-  localStorage.setItem('gigamastercam.token', data.token);
+  localStorage.setItem('gigacam.token', data.token);
   if (data.wsUrl && state.info) state.info.wsUrl = data.wsUrl;
 }
 
@@ -565,7 +565,7 @@ async function startStreaming() {
     showError(els.camError, err.message || String(err));
     if (/token/i.test(err.message || '')) {
       state.token = '';
-      localStorage.removeItem('gigamastercam.token');
+      localStorage.removeItem('gigacam.token');
       show(els.camView, false);
       show(els.pairView, true);
       showError(els.pairError, 'PIN berubah, silakan sambungkan ulang.');
@@ -605,7 +605,7 @@ function stopAll(message) {
 function resetPairing() {
   stopAll();
   state.token = '';
-  localStorage.removeItem('gigamastercam.token');
+  localStorage.removeItem('gigacam.token');
   show(els.camView, false);
   show(els.pairView, true);
   showError(els.pairError, '');

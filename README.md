@@ -1,11 +1,11 @@
-# Giga MasterCam — HP jadi webcam PC lewat Wi-Fi
+# GigaCam — HP jadi webcam PC lewat Wi-Fi
 
 Dua aplikasi yang bekerja berpasangan:
 
 | Aplikasi | Platform | Fungsi |
 |---|---|---|
-| **Giga MasterCam** | Windows (Python 3.10+) | Menerima streaming video dari **maksimal 8 HP**, menampilkan grid, dan mengalirkannya ke virtual camera PC |
-| **Giga MasterCam HP** | Android & iOS (halaman web yang disajikan master) | Menangkap kamera HP dan mengirim frame JPEG lewat Wi-Fi |
+| **GigaCam** | Windows (Python 3.10+) | Menerima streaming video dari **maksimal 8 HP**, menampilkan grid, dan mengalirkannya ke virtual camera PC |
+| **GigaCam HP** | Android & iOS (halaman web yang disajikan master) | Menangkap kamera HP dan mengirim frame JPEG lewat Wi-Fi |
 
 Slave dibuat sebagai **PWA** yang disajikan langsung oleh master, bukan aplikasi native.
 Alasannya praktis: satu basis kode jalan di Android *dan* iOS tanpa Android Studio,
@@ -15,7 +15,7 @@ belakang/depan, ganti resolusi, dan torch pada kedua platform.
 ```
   HP Android/iOS                          PC Windows
 ┌──────────────────┐                  ┌────────────────────────────────────┐
-│ Kamera → JPEG    │  WSS 8443 (LAN)  │ Giga MasterCam (Python 3)         │
+│ Kamera → JPEG    │  WSS 8443 (LAN)  │ GigaCam (Python 3)         │
 │ PWA /slave       │ ───────────────► │  ├─ HTTPS 8443: halaman + API      │
 │ 24 fps, 720p     │   frame JPEG     │  ├─ WebSocket /ws: port yang sama  │
 └──────────────────┘                  │  ├─ Hub: 8 slot, thread-safe       │
@@ -76,7 +76,7 @@ semua token lama.
 ## Virtual camera (wajib dibaca)
 
 Windows **tidak** punya API user-mode untuk membuat perangkat kamera: setiap virtual
-camera butuh driver. Giga MasterCam memakai driver gratis standar industri —
+camera butuh driver. GigaCam memakai driver gratis standar industri —
 **OBS Virtual Camera** — dengan menulis frame ke shared memory yang dibacanya
 (protokol yang sama dengan OBS sendiri).
 
@@ -85,7 +85,7 @@ Sekali setup:
 1. Pasang **OBS Studio** ([obsproject.com](https://obsproject.com)).
 2. Buka OBS sekali, klik **Start Virtual Camera**, lalu tutup OBS.
    (Langkah ini yang mendaftarkan driver ke Windows.)
-3. Jalankan Giga MasterCam → status menjadi
+3. Jalankan GigaCam → status menjadi
    `Virtual camera menulis frame · 1280x720@30 …`.
 4. Di Zoom / Teams / Google Meet / Chrome, pilih kamera **OBS Virtual Camera**.
 
@@ -167,8 +167,8 @@ Saat pertama dijalankan, Windows akan bertanya. Izinkan `python.exe` pada
 **Private network**. Bila perlu manual (PowerShell sebagai admin):
 
 ```powershell
-netsh advfirewall firewall add rule name="Giga MasterCam HTTPS" dir=in action=allow protocol=TCP localport=8443
-netsh advfirewall firewall add rule name="Giga MasterCam HTTP"  dir=in action=allow protocol=TCP localport=8080
+netsh advfirewall firewall add rule name="GigaCam HTTPS" dir=in action=allow protocol=TCP localport=8443
+netsh advfirewall firewall add rule name="GigaCam HTTP"  dir=in action=allow protocol=TCP localport=8080
 ```
 
 Hanya satu port perlu dibuka (8443); WebSocket ikut di port itu.
@@ -179,8 +179,9 @@ Master membuat sertifikat self-signed otomatis di `data/certs/` dan memperbaruin
 bila IP komputer berubah. Untuk menghilangkan peringatan browser dan mengaktifkan
 instalasi PWA ("Add to Home screen") sepenuhnya:
 
-1. Kirim `data/certs/gigamastercam-cert.pem` ke HP, atau buka
-   `https://<ip-pc>:8443/gigamastercam-cert.pem` di browser HP.
+1. Kirim `data/certs/gigacam-cert.pem` dari PC ke HP (kabel USB atau Google
+   Drive), lalu pasang sebagai sertifikat tepercaya di HP. Server hanya
+   menyajikan halaman kamera, jadi berkas `.pem` diambil dari folder `data`.
 2. Android: **Settings → Security → Encryption & credentials → Install a certificate
    → CA certificate**.
 3. iOS: kirim file ke HP, **Settings → Profile Downloaded → Install**, lalu
@@ -292,9 +293,9 @@ tests/
 run_master.bat
 requirements.txt
 build_exe.bat            skrip build exe (PyInstaller)
-GigaMasterCam.spec       resep build exe (aset, ikon, biner cryptography)
+GigaCam.spec       resep build exe (aset, ikon, biner cryptography)
 launcher.py              titik masuk untuk exe
-assets/gigamastercam.ico ikon aplikasi
+assets/gigacam.ico ikon aplikasi
 tools/make_icons.py      pembuat ikon (.ico + mipmap Android)
 android/                 proyek Android: satu Activity Java, tanpa dependensi
 dist/                    hasil build (tidak masuk repo)
@@ -307,8 +308,8 @@ Dua artefak yang bisa langsung dipakai ada di `release/`:
 
 | Berkas | Untuk | Cara pakai |
 |---|---|---|
-| `Giga MasterCam.exe` | PC Windows | Klik dua kali. Data dan sertifikat dibuat otomatis di folder `data` sebelah exe. Tanpa perlu Python. |
-| `GigaCam-1.0.0.apk` | HP Android | Pasang sekali per HP (sideload), lalu masukkan alamat PC. |
+| `GigaCam.exe` | PC Windows | Klik dua kali. Data dan sertifikat dibuat otomatis di folder `data` sebelah exe. Tanpa perlu Python. |
+| `GigaCam-1.1.0.apk` | HP Android | Pasang sekali per HP (sideload), lalu masukkan alamat PC. |
 
 ### Master sebagai exe
 
@@ -319,7 +320,7 @@ Dua artefak yang bisa langsung dipakai ada di `release/`:
   setiap program dijalankan.
 - Opsi baris perintah tetap sama (`--pin`, `--http-port`, `--no-vcam`,
   `--headless`), misalnya dari Command Prompt:
-  `"Giga MasterCam.exe" --pin 123456`.
+  `"GigaCam.exe" --pin 123456`.
 - Windows SmartScreen akan memperingatkan karena exe tidak ditandatangani secara
   komersial: pilih **More info → Run anyway**.
 
@@ -343,11 +344,11 @@ Yang ditambahkan pembungkusnya:
 
 #### Memasang di HP
 
-1. Pindahkan `GigaCam-1.0.0.apk` ke HP (kabel USB, Google Drive, atau
-   `adb install GigaCam-1.0.0.apk`).
+1. Pindahkan `GigaCam-1.1.0.apk` ke HP (kabel USB, Google Drive, atau
+   `adb install GigaCam-1.1.0.apk`).
 2. Buka berkasnya dan izinkan **Instal dari sumber tidak dikenal** untuk aplikasi
    pengelola berkas.
-3. Buka **Giga MasterCam**, isi alamat PC yang tertera di jendela master, tekan
+3. Buka **GigaCam**, isi alamat PC yang tertera di jendela master, tekan
    **Sambungkan**, lalu izinkan kamera.
 4. Masukkan PIN, tekan **Sambungkan**, lalu **Mulai kirim**.
 
@@ -357,8 +358,8 @@ ditandatangani debug key — cukup untuk dipasang sendiri, belum untuk Play Stor
 ### Membangun ulang
 
 ```bat
-build_exe.bat            :: -> dist\Giga MasterCam.exe
-android\build_apk.bat    :: -> dist\GigaCam-1.0.0.apk
+build_exe.bat            :: -> dist\GigaCam.exe
+android\build_apk.bat    :: -> dist\GigaCam-1.1.0.apk
 ```
 
 - **exe**: butuh Python **3.14** + PyInstaller; `build_exe.bat` memasang
@@ -376,7 +377,7 @@ setiap push ke `main`, dan menerbitkan **GitHub Release** (beserta
 `SHA256SUMS.txt`) saat tag `v*` didorong:
 
 ```bash
-git tag v1.0.0 && git push origin v1.0.0
+git tag v1.1.0 && git push origin v1.1.0
 ```
 
 **Keystore rilis tidak disimpan sebagai berkas terbuka.** Yang masuk repo hanya
@@ -395,8 +396,8 @@ lokal ada di `keystore/README.md`. Untuk build lokal bertanda tangan rilis,
 taruh `.jks` asli di `android/keystore/` dan buat `android/keystore.properties`
 (keduanya diabaikan git); tanpa itu `build_apk.bat` memakai debug key.
 
-Sertifikat rilis — catat untuk verifikasi: `CN=Giga MasterCam`, RSA 4096,
+Sertifikat rilis — catat untuk verifikasi: `CN=GigaCam`, RSA 4096,
 berlaku sampai 23 Maret 2054, `SHA256:
-05:C0:97:F9:83:C2:2D:14:3A:1A:35:6B:A1:4F:47:D1:04:51:CE:4F:9D:CF:92:0B:36:A2:0B:13:EA:5E:E3:B1`.
+FF:83:75:45:6C:BB:F2:33:F0:FA:B4:ED:0B:96:A5:04:72:11:7B:B2:E0:94:04:77:F9:B6:35:1F:9B:BB:91:3F`.
 Simpan keystore-nya: APK yang sudah terpasang hanya bisa diperbarui dengan kunci
 yang sama.

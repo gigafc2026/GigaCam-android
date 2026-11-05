@@ -98,7 +98,7 @@ def test_info_endpoint(server):
 def test_static_slave_files(server):
     status, body, headers = http_get(server, "/")
     assert status == 200
-    assert b"Giga MasterCam" in body
+    assert b"GigaCam" in body
     assert "text/html" in headers["Content-Type"]
 
     status, body, headers = http_get(server, "/app.js")

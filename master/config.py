@@ -5,8 +5,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-APP_NAME = "Giga MasterCam"
-VERSION = "1.0.0"
+APP_NAME = "GigaCam"
+VERSION = "1.1.0"
 
 if getattr(sys, "frozen", False):
     # Dibundel PyInstaller: aset ikut di dalam exe (folder sementara _MEIPASS),

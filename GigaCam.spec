@@ -1,13 +1,13 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""Spec PyInstaller untuk "Giga MasterCam.exe".
+"""Spec PyInstaller untuk "GigaCam.exe".
 
-    python -m PyInstaller --noconfirm --clean GigaMasterCam.spec
+    python -m PyInstaller --noconfirm --clean GigaCam.spec
 
-Hasil: dist/Giga MasterCam.exe (satu file, tanpa jendela konsol).
+Hasil: dist/GigaCam.exe (satu file, tanpa jendela konsol).
 
 Untuk menelusuri masalah saat start, bangun versi konsol:
 
-    set GMC_CONSOLE=1 && python -m PyInstaller --noconfirm --clean GigaMasterCam.spec
+    set GMC_CONSOLE=1 && python -m PyInstaller --noconfirm --clean GigaCam.spec
 """
 
 import os
@@ -72,12 +72,12 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="Giga MasterCam",
+    name="GigaCam",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,
     console=bool(os.environ.get("GMC_CONSOLE")),
     disable_windowed_traceback=False,
-    icon=str(ROOT / "assets" / "gigamastercam.ico"),
+    icon=str(ROOT / "assets" / "gigacam.ico"),
 )

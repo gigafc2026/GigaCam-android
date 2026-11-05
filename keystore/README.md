@@ -1,13 +1,13 @@
 # Keystore rilis (terenkripsi)
 
-`gigacam-release.jks.enc` adalah keystore penandatangan APK rilis Giga MasterCam,
+`gigacam-release.jks.enc` adalah keystore penandatangan APK rilis GigaCam,
 **disimpan terenkripsi** — bukan `.jks` terbuka.
 
 - Algoritma: AES-256-CBC, PBKDF2 200.000 iterasi, salt acak.
-- Sertifikat: `CN=Giga MasterCam, O=Giga MasterCam, C=ID`, RSA 4096, berlaku
+- Sertifikat: `CN=GigaCam, O=GigaCam, C=ID`, RSA 4096, berlaku
   sampai 23 Maret 2054.
 - Sidik jari SHA-256:
-  `05:C0:97:F9:83:C2:2D:14:3A:1A:35:6B:A1:4F:47:D1:04:51:CE:4F:9D:CF:92:0B:36:A2:0B:13:EA:5E:E3:B1`
+  `FF:83:75:45:6C:BB:F2:33:F0:FA:B4:ED:0B:96:A5:04:72:11:7B:B2:E0:94:04:77:F9:B6:35:1F:9B:BB:91:3F`
 
 ## Kunci pembuka
 
@@ -51,3 +51,12 @@ dengan kunci rilis tanpa pernah menyentuh repo.
   hilang, pengguna harus mencopot aplikasi lalu memasang ulang.
 - Bila repositori ini suatu saat dijadikan publik, berkas `.enc` ikut terlihat.
   Passphrase-nya tetap rahasia, tetapi rotasi kunci lebih aman.
+
+## Riwayat kunci
+
+Kunci ini dibuat ulang pada rilis **v1.1.0**, saat aplikasi berganti nama dari
+"Giga MasterCam" menjadi **GigaCam** (subjek sertifikat menjadi
+`CN=GigaCam, O=GigaCam, C=ID`). APK v1.0.1 ditandatangani kunci lama, sehingga
+APK lama dan baru tidak bisa saling memperbarui — pasang sekali lagi bila masih
+ada APK lama di HP. Passphrase dan password tidak berubah, jadi Actions secret
+tetap sama dan workflow tidak perlu diubah.

@@ -1,4 +1,4 @@
-"""Giga MasterCam - aplikasi desktop penerima streaming kamera HP."""
+"""GigaCam - aplikasi desktop penerima streaming kamera HP."""
 
 from .config import APP_NAME, VERSION  # noqa: F401
 

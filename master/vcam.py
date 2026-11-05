@@ -364,7 +364,7 @@ class VirtualCamera:
         self._backend = backend
         self.error = None
         self._stop.clear()
-        self._thread = threading.Thread(target=self._loop, name="giga-mastercam-vcam", daemon=True)
+        self._thread = threading.Thread(target=self._loop, name="gigacam-vcam", daemon=True)
         self._thread.start()
         self.running = True
         self.hub.log(f"Virtual camera aktif: {self.width}x{self.height} @ {self.fps}fps")
@@ -443,6 +443,6 @@ class VirtualCamera:
 
 _DRIVER_HINT = (
     "Butuh driver OBS Virtual Camera: pasang OBS Studio (gratis), buka sekali, "
-    "klik 'Start Virtual Camera', lalu tutup OBS. Setelah itu Giga MasterCam "
+    "klik 'Start Virtual Camera', lalu tutup OBS. Setelah itu GigaCam "
     "bisa mengisi 'OBS Virtual Camera' tanpa OBS berjalan."
 )

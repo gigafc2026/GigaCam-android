@@ -221,7 +221,7 @@ class Heartbeat:
         self._thread: threading.Thread | None = None
 
     def start(self) -> None:
-        self._thread = threading.Thread(target=self._run, name="giga-mastercam-heartbeat", daemon=True)
+        self._thread = threading.Thread(target=self._run, name="gigacam-heartbeat", daemon=True)
         self._thread.start()
 
     def stop(self) -> None:

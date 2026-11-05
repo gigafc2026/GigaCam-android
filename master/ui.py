@@ -1,4 +1,4 @@
-"""Antarmuka desktop (Tkinter) untuk Giga MasterCam.
+"""Antarmuka desktop (Tkinter) untuk GigaCam.
 
 Tampilan: header dengan PIN + URL, grid 8 kamera, dan status bar. Klik tile
 untuk memilih kamera mana yang dikirim ke virtual camera.

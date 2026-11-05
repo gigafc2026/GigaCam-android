@@ -55,7 +55,7 @@ _OBS_PAGE = """<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="utf-8" />
-<title>Giga MasterCam — feed OBS</title>
+<title>GigaCam — feed OBS</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   #feed { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -103,7 +103,7 @@ _OBS_PAGE = """<!DOCTYPE html>
 
 class _AppHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server_version = "GigaMasterCam"
+    server_version = "GigaCam"
     sys_version = ""
 
     # ------------------------------------------------------------- utilitas
@@ -294,7 +294,7 @@ class _AppHandler(BaseHTTPRequestHandler):
         slot = _as_slot(slot_text)
         if slot is None:
             return self._send(400, b"slot tidak valid")
-        boundary = "gigamastercamframe"
+        boundary = "gigacamframe"
         self.send_response(200)
         self.send_header("Content-Type", f"multipart/x-mixed-replace; boundary={boundary}")
         self.send_header("Cache-Control", "no-store")
@@ -340,7 +340,7 @@ class _AppHandler(BaseHTTPRequestHandler):
             )
             page = (
                 "<!DOCTYPE html><html lang=id><meta charset=utf-8>"
-                "<title>Giga MasterCam — feed OBS</title>"
+                "<title>GigaCam — feed OBS</title>"
                 "<style>body{background:#000;color:#ddd;font:16px system-ui;padding:24px}"
                 "a{display:block;color:#4ea1ff;padding:6px 0}</style>"
                 f"<h1>Feed OBS</h1><p>Browser Source: <code>http://127.0.0.1:{self.app.redirect_port or self.app.http_port}/obs/&lt;slot&gt;</code></p>{links}</html>"
@@ -480,7 +480,7 @@ class _PlainHandler(_AppHandler):
     def _redirect(self) -> None:
         host = (self.headers.get("Host") or "").rsplit(":", 1)[0] or self.app.url_ip
         target = f"https://{host}:{self.app.http_port}{self.path}"
-        body = f"<h1>Giga MasterCam</h1><p>Buka <a href='{target}'>{target}</a></p>".encode()
+        body = f"<h1>GigaCam</h1><p>Buka <a href='{target}'>{target}</a></p>".encode()
         self.send_response(302)
         self.send_header("Location", target)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -626,7 +626,7 @@ class MasterServer:
         if ssl_ctx is not None:
             httpd.socket = ssl_ctx.wrap_socket(httpd.socket, server_side=True)
         self._http_servers.append(httpd)
-        self._spawn(lambda: httpd.serve_forever(poll_interval=0.2), f"giga-mastercam-http-{port}")
+        self._spawn(lambda: httpd.serve_forever(poll_interval=0.2), f"gigacam-http-{port}")
 
 
 def _port_open(host: str, port: int, timeout: float = 0.25) -> bool:

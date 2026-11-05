@@ -17,7 +17,7 @@ self.addEventListener('fetch', (event) => {
       .then((response) => {
         if (response && response.ok && url.origin === self.location.origin) {
           const copy = response.clone();
-          caches.open('gigamastercam-v1').then((cache) => cache.put(request, copy)).catch(() => {});
+          caches.open('gigacam-v1').then((cache) => cache.put(request, copy)).catch(() => {});
         }
         return response;
       })

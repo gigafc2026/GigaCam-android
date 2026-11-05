@@ -1,4 +1,4 @@
-package id.gigamastercam.slave;
+package id.gigacam.slave;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
@@ -30,7 +30,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * Halaman kamera HP untuk Giga MasterCam, dibungkus sebagai aplikasi Android.
+ * Halaman kamera HP untuk GigaCam, dibungkus sebagai aplikasi Android.
  *
  * Isi layar setelah tersambung adalah halaman yang sama yang disajikan master
  * (slave/ di PC), jadi perilakunya identik dengan versi browser: PIN, pilih
@@ -40,7 +40,7 @@ import android.widget.Toast;
  */
 public class MainActivity extends Activity {
 
-    private static final String PREFS = "gigamastercam";
+    private static final String PREFS = "gigacam";
     private static final String KEY_ADDRESS = "master_address";
     private static final int REQ_PERMISSIONS = 11;
 
@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        column.addView(text("Giga MasterCam", 28, TEXT, Typeface.BOLD));
+        column.addView(text("GigaCam", 28, TEXT, Typeface.BOLD));
 
         TextView subtitle = text(
                 "Aplikasi kamera HP untuk master di PC. Keduanya harus tersambung ke Wi-Fi yang sama.",
@@ -145,7 +145,7 @@ public class MainActivity extends Activity {
         });
 
         TextView steps = text(
-                "1. Jalankan Giga MasterCam di PC (boleh lewat exe).\n"
+                "1. Jalankan GigaCam di PC (boleh lewat exe).\n"
                         + "2. Lihat alamat di jendela master, contoh 192.168.100.111:8443, lalu isi di atas.\n"
                         + "3. Di halaman HP, masukkan PIN 6 digit dan tekan Sambungkan.\n"
                         + "4. Tekan Mulai kirim, atur kamera depan/belakang sesuai kebutuhan.",
@@ -155,7 +155,7 @@ public class MainActivity extends Activity {
         column.addView(steps);
 
         TextView note = text(
-                "Sertifikat HTTPS master dibuat sendiri oleh aplikasi di PC. Giga MasterCam hanya "
+                "Sertifikat HTTPS master dibuat sendiri oleh aplikasi di PC. GigaCam hanya "
                         + "menerima sertifikat itu untuk alamat yang Anda masukkan, bukan untuk situs lain.",
                 13, MUTED, Typeface.NORMAL);
         note.setPadding(0, dp(18), 0, 0);
@@ -255,7 +255,7 @@ public class MainActivity extends Activity {
                 if (trustedHost.isEmpty()) {
                     return;
                 }
-                toast("Gagal memuat halaman. Pastikan Giga MasterCam di PC masih berjalan.");
+                toast("Gagal memuat halaman. Pastikan GigaCam di PC masih berjalan.");
             }
         });
 

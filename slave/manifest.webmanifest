@@ -1,6 +1,6 @@
 {
-  "name": "Giga MasterCam — Kamera HP",
-  "short_name": "Giga MasterCam",
+  "name": "GigaCam — Kamera HP",
+  "short_name": "GigaCam",
   "description": "Kirim kamera HP ke komputer lewat Wi-Fi sebagai webcam.",
   "start_url": "/",
   "scope": "/",
