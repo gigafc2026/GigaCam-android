@@ -62,7 +62,9 @@ Jendela akan menampilkan **PIN 6 digit** dan URL untuk HP, misalnya:
 ## Memakai HP
 
 1. Sambungkan HP ke Wi-Fi yang sama dengan PC.
-2. Buka `https://<ip-pc>:8443/` di browser HP.
+2. Di **aplikasi GigaCam HP**, ketuk **Cari PC otomatis** lalu pilih PC yang
+   muncul — alamat terisi sendiri. Tanpa aplikasi (browser/iOS): buka
+   `https://<ip-pc>:8443/` dan ketik alamatnya.
 3. Browser menampilkan peringatan sertifikat (self-signed) → pilih
    **Lanjutan / Advanced → Lanjutkan**. Ini wajib: browser hanya memberi akses
    kamera pada HTTPS.
@@ -159,6 +161,8 @@ bila HP berhenti mengirim (server menutup stream setelah 30 detik tanpa frame).
 | `--no-tls` | mati | sajikan HTTP biasa (kamera HP akan diblokir browser, hanya untuk debugging) |
 | `--no-vcam` | mati | jangan aktifkan virtual camera |
 | `--headless` | mati | tanpa jendela desktop (server saja) |
+| `--no-discovery` | mati | matikan penemuan otomatis (HP harus mengisi alamat manual) |
+| `--discovery-port N` | 47777 | port UDP untuk penemuan otomatis |
 
 Contoh resolusi 1080p:
 
@@ -174,9 +178,39 @@ Saat pertama dijalankan, Windows akan bertanya. Izinkan `python.exe` pada
 ```powershell
 netsh advfirewall firewall add rule name="GigaCam HTTPS" dir=in action=allow protocol=TCP localport=8443
 netsh advfirewall firewall add rule name="GigaCam HTTP"  dir=in action=allow protocol=TCP localport=8080
+netsh advfirewall firewall add rule name="GigaCam Discovery" dir=in action=allow protocol=UDP localport=47777
 ```
 
-Hanya satu port perlu dibuka (8443); WebSocket ikut di port itu.
+Hanya satu port TCP perlu dibuka (8443); WebSocket ikut di port itu. Port UDP
+47777 hanya untuk penemuan otomatis — kalau diblokir, alamat bisa diisi manual.
+
+### Kalau HP tidak bisa membuka halaman padahal master jalan
+
+Aplikasi HP bisa mencari PC sendiri (**Cari PC otomatis**), tapi kalau jaringan
+memblokir siaran UDP, alamat harus diisi manual. Periksa berurutan:
+
+1. **Alamat yang dipakai bukan adapter virtual.** PC dengan WSL, Hyper-V,
+   VMware/VirtualBox, atau VPN punya alamat tambahan (biasanya `172.x` atau
+   `100.x`) yang tidak bisa dijangkau HP. Master mengurutkan alamat yang dipakai
+   rute default lebih dulu dan menampilkan **Alamat lain** di konsol; coba
+   alamat itu (`/api/status` juga memuat daftarnya di `urls.alternates`).
+2. **Alamat `169.254.x` berarti PC belum dapat IP** dari Wi-Fi/LAN (APIPA).
+   Sambungkan ulang jaringan PC; HP tidak akan pernah bisa membuka alamat itu.
+3. **Port harus ditulis.** `https://192.168.1.5:8443/` — tanpa `:8443` browser
+   menembak port 443 yang kosong. Aplikasi HP menambahkan `:8443` sendiri bila
+   Anda hanya mengetik IP.
+4. **Skema harus cocok dengan mode server.** Default master = HTTPS 8443.
+   Kalau sertifikat gagal dibuat atau Anda memakai `--no-tls`, server jalan di
+   HTTP 8080, jadi buka `http://<ip-pc>:8080/`; `https://…:8080` akan gagal
+   karena port itu bukan TLS. Di mode HTTP, browser memblokir kamera — pakai
+   aplikasi HP.
+5. **Firewall Windows** mengizinkan `python.exe`/`GigaCam.exe` di jaringan
+   *Private* (lihat bagian di atas).
+6. **Wi-Fi tamu / AP isolation** memblokir HP→PC. Pakai SSID yang sama tanpa
+   isolasi klien.
+7. Tes cepat dari browser HP: buka `https://<ip-pc>:8443/health`. Jawaban
+   `{"ok": true, ...}` berarti jaringan dan TLS sudah benar; kalau ini gagal,
+   masalahnya jaringan/alamat, bukan halaman kamera.
 
 ## Sertifikat HTTPS
 
@@ -200,6 +234,7 @@ instalasi PWA ("Add to Home screen") sepenuhnya:
 |---|---|
 | `GET /api/info` | versi, `maxCameras`, presets resolusi, `wsUrl` |
 | `POST /api/pair` | `{pin, deviceId, name}` → `{token, wsUrl}` |
+| UDP `:47777` `{"type":"discover"}` | penemuan otomatis: master menjawab `url`, `version`, `hostname`, `alternates` (tanpa PIN) |
 | WS → `{"type":"hello","token":…}` | dibalas `{"type":"welcome","slot":n}` |
 | WS binary | satu pesan = satu JPEG (maks. 8 MB) |
 | `{"type":"bye"}` | HP berhenti dengan rapi |

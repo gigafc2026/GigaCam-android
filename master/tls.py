@@ -21,8 +21,16 @@ RENEW_BEFORE_DAYS = 15
 
 
 def local_ipv4s() -> list[str]:
-    """Semua alamat IPv4 lokal yang wajar dibuka dari HP."""
+    """Semua alamat IPv4 lokal yang wajar dibuka dari HP, paling mungkin dulu.
+
+    Urutannya penting. PC Windows biasanya punya beberapa adapter: Wi-Fi/LAN,
+    plus adapter virtual dari WSL, Hyper-V, VMware/VirtualBox, atau VPN. Adapter
+    virtual itu **tidak bisa dijangkau HP**, jadi kalau alamatnya yang dipilih,
+    halaman HP gagal dimuat padahal server jalan. Alamat yang dipakai untuk rute
+    default (adapter yang benar-benar terhubung ke jaringan) ditaruh paling depan.
+    """
     ips: set[str] = {"127.0.0.1"}
+    preferred = ""
     try:
         for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
             ips.add(info[4][0])
@@ -32,7 +40,8 @@ def local_ipv4s() -> list[str]:
         probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try:
             probe.connect(("8.8.8.8", 80))
-            ips.add(probe.getsockname()[0])
+            preferred = probe.getsockname()[0]
+            ips.add(preferred)
         finally:
             probe.close()
     except OSError:
@@ -46,11 +55,43 @@ def local_ipv4s() -> list[str]:
             continue
         if addr.is_loopback or addr.is_private or addr.is_link_local:
             result.append(ip)
-    result.sort()
-    return result or ["127.0.0.1"]
+    return rank_ipv4s(result, preferred)
+
+
+def rank_ipv4s(ips, preferred: str = "") -> list[str]:
+    """Urutkan alamat IPv4: rute default, LAN rumah, lalu adapter virtual.
+
+    172.16/12, 100.64/10, dan 169.254/16 hampir selalu adapter virtual, Docker,
+    Tailscale, atau alamat link-local — bukan alamat yang bisa dibuka dari HP.
+    """
+    lan = (ipaddress.ip_network("192.168.0.0/16"), ipaddress.ip_network("10.0.0.0/8"))
+    natted = (
+        ipaddress.ip_network("172.16.0.0/12"),
+        ipaddress.ip_network("100.64.0.0/10"),
+    )
+
+    def key(ip: str) -> tuple[int, str]:
+        try:
+            addr = ipaddress.ip_address(ip)
+        except ValueError:
+            return (9, ip)
+        if ip == preferred and not addr.is_loopback:
+            return (0, ip)
+        if addr.is_loopback:
+            return (6, ip)
+        if addr.is_link_local:
+            return (5, ip)
+        if any(addr in net for net in lan):
+            return (1, ip)
+        if any(addr in net for net in natted):
+            return (3, ip)
+        return (2, ip)
+
+    return sorted(set(ips), key=key)
 
 
 def primary_ip() -> str:
+    """Alamat yang paling mungkin bisa dibuka HP (bukan adapter virtual)."""
     for ip in local_ipv4s():
         if not ip.startswith("127."):
             return ip

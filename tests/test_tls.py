@@ -25,7 +25,7 @@ from master.server import MasterServer
 pytest.importorskip("cryptography")
 websockets_sync = pytest.importorskip("websockets.sync.client")
 
-from master.tls import ensure_cert, local_ipv4s  # noqa: E402
+from master.tls import ensure_cert, local_ipv4s, primary_ip, rank_ipv4s  # noqa: E402
 
 
 def free_port() -> int:
@@ -144,3 +144,33 @@ def _post_json(url: str, payload: dict, context):
             return response.status, response.read(), dict(response.headers)
     except urllib.error.HTTPError as error:
         return error.code, error.read(), dict(error.headers)
+
+
+def test_rank_ipv4s_prefers_default_route_over_virtual_adapters():
+    """Adapter virtual (WSL/Hyper-V/VPN) tidak boleh jadi alamat utama.
+
+    Kalau alamat itu yang tampil di jendela master, HP gagal memuat halaman
+    walau server jalan — inilah keluhan "client tidak mendeteksi server".
+    """
+    order = rank_ipv4s(
+        ["172.28.16.1", "169.254.10.20", "10.0.0.7", "192.168.1.5", "127.0.0.1"],
+        preferred="10.0.0.7",
+    )
+    assert order[0] == "10.0.0.7"
+    assert order.index("192.168.1.5") < order.index("172.28.16.1")
+    assert order.index("172.28.16.1") < order.index("169.254.10.20")
+    assert order[-1] == "127.0.0.1"
+
+
+def test_primary_ip_is_never_loopback_or_virtual_when_lan_exists():
+    assert primary_ip() == local_ipv4s()[0]
+    if len(local_ipv4s()) > 1:
+        assert not primary_ip().startswith("127.")
+
+
+def test_urls_expose_alternate_addresses():
+    server = MasterServer(Hub(pin="123456"), http_port=8443, tls=None, slave_dir=SLAVE_DIR)
+    urls = server.urls()
+    assert urls["app"] == f"http://{urls['ip']}:8443/"
+    assert all(url.startswith("http://") and url.endswith(":8443/") for url in urls["alternates"])
+    assert all(not url.split("//")[1].startswith("127.") for url in urls["alternates"])

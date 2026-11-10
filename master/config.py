@@ -32,6 +32,10 @@ DEFAULT_HTTP_PORT = 8443        # HTTPS: halaman HP + REST API + WSS
 DEFAULT_PLAIN_HTTP_PORT = 8080  # HTTP biasa (mode --no-tls)
 REDIRECT_PORT = 8080            # hanya redirect ke HTTPS (mode TLS)
 
+# Penemuan otomatis: aplikasi HP menyiarkan UDP ke port ini dan master menjawab
+# dengan alamatnya, jadi pengguna tidak perlu mengetik IP.
+DISCOVERY_PORT = 47777
+
 # Ukuran keluaran virtual camera (format yang diminta aplikasi PC).
 DEFAULT_OUT_WIDTH = 1280
 DEFAULT_OUT_HEIGHT = 720

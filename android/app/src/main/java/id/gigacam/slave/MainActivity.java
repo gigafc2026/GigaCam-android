@@ -29,6 +29,16 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
+import java.net.SocketTimeoutException;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 /**
  * Halaman kamera HP untuk GigaCam, dibungkus sebagai aplikasi Android.
  *
@@ -43,6 +53,8 @@ public class MainActivity extends Activity {
     private static final String PREFS = "gigacam";
     private static final String KEY_ADDRESS = "master_address";
     private static final int REQ_PERMISSIONS = 11;
+    /** Port UDP penemuan otomatis di master (master/DISCOVERY_PORT). */
+    private static final int DISCOVERY_PORT = 47777;
 
     private static final int BG = 0xFF0B0F14;
     private static final int PANEL = 0xFF121821;
@@ -55,6 +67,9 @@ public class MainActivity extends Activity {
     private ScrollView setupView;
     private WebView webView;
     private EditText addressField;
+    private Button scanButton;
+    private TextView scanStatus;
+    private LinearLayout foundList;
 
     /** Host yang alamatnya diketik pengguna; hanya host ini yang boleh memakai sertifikat self-signed. */
     private String trustedHost = "";
@@ -77,6 +92,8 @@ public class MainActivity extends Activity {
         String saved = prefs().getString(KEY_ADDRESS, "");
         if (saved.isEmpty()) {
             addressField.requestFocus();
+            // Sekalian cari PC di Wi-Fi ini supaya alamat tidak perlu diketik.
+            startDiscovery();
         } else {
             addressField.setText(saved);
             connectToMaster(saved);
@@ -144,6 +161,29 @@ public class MainActivity extends Activity {
             return false;
         });
 
+        TextView findLabel = text("ATAU CARI DI WI-FI", 12, MUTED, Typeface.BOLD);
+        findLabel.setPadding(0, dp(26), 0, 0);
+        column.addView(findLabel);
+
+        scanButton = new Button(this);
+        scanButton.setText("Cari PC otomatis");
+        scanButton.setAllCaps(false);
+        scanButton.setTextSize(15);
+        LinearLayout.LayoutParams scanParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
+        scanParams.topMargin = dp(8);
+        column.addView(scanButton, scanParams);
+        scanButton.setOnClickListener(v -> startDiscovery());
+
+        scanStatus = text("", 12, MUTED, Typeface.NORMAL);
+        scanStatus.setLineSpacing(dp(3), 1f);
+        scanStatus.setPadding(0, dp(10), 0, 0);
+        column.addView(scanStatus);
+
+        foundList = new LinearLayout(this);
+        foundList.setOrientation(LinearLayout.VERTICAL);
+        column.addView(foundList);
+
         TextView steps = text(
                 "1. Jalankan GigaCam di PC (boleh lewat exe).\n"
                         + "2. Lihat alamat di jendela master, contoh 192.168.100.111:8443, lalu isi di atas.\n"
@@ -202,6 +242,12 @@ public class MainActivity extends Activity {
             toast("Alamat tidak valid: " + raw);
             return;
         }
+        if (uri.getPort() == -1) {
+            // Master menyajikan HTTPS di port 8443. Tanpa port, WebView akan
+            // menembak port 443 yang tidak didengarkan siapa pun, sehingga
+            // halaman gagal dimuat walau server di PC sedang jalan.
+            address = address + ":8443";
+        }
 
         trustedHost = host;
         prefs().edit().putString(KEY_ADDRESS, raw.trim()).apply();
@@ -255,7 +301,8 @@ public class MainActivity extends Activity {
                 if (trustedHost.isEmpty()) {
                     return;
                 }
-                toast("Gagal memuat halaman. Pastikan GigaCam di PC masih berjalan.");
+                toast("Gagal memuat " + url + ". Cek GigaCam di PC masih jalan, "
+                        + "alamat/port 8443 benar, dan firewall PC mengizinkan.");
             }
         });
 
@@ -276,6 +323,106 @@ public class MainActivity extends Activity {
         webView = view;
         webView.setVisibility(View.GONE);
         rootView.addView(webView, fullScreen());
+    }
+
+    // ------------------------------------------------------------- penemuan
+
+    /**
+     * Siarkan pertanyaan UDP ke jaringan lokal; master menjawab dengan alamatnya.
+     * Berjalan di thread sendiri (jaringan tidak boleh di thread UI) dan hasilnya
+     * ditampilkan sebagai tombol yang langsung menyambung saat diketuk.
+     */
+    private void startDiscovery() {
+        if (scanButton == null) {
+            return;
+        }
+        scanButton.setEnabled(false);
+        scanStatus.setText("Mencari GigaCam di Wi-Fi ini…");
+        foundList.removeAllViews();
+
+        new Thread(() -> {
+            final LinkedHashMap<String, String> found = new LinkedHashMap<>();
+            DatagramSocket socket = null;
+            try {
+                socket = new DatagramSocket();
+                socket.setBroadcast(true);
+                socket.setSoTimeout(300);
+                byte[] request = "{\"type\":\"discover\",\"app\":\"gigacam\"}"
+                        .getBytes("UTF-8");
+                DatagramPacket packet = new DatagramPacket(
+                        request, request.length,
+                        InetAddress.getByName("255.255.255.255"), DISCOVERY_PORT);
+                // Beberapa titik akses membuang paket pertama; kirim beberapa kali.
+                for (int attempt = 0; attempt < 3; attempt++) {
+                    socket.send(packet);
+                }
+
+                long deadline = System.currentTimeMillis() + 3000;
+                byte[] buffer = new byte[2048];
+                while (System.currentTimeMillis() < deadline) {
+                    DatagramPacket reply = new DatagramPacket(buffer, buffer.length);
+                    try {
+                        socket.receive(reply);
+                    } catch (SocketTimeoutException timeout) {
+                        continue;
+                    }
+                    String text = new String(reply.getData(), 0, reply.getLength(), "UTF-8");
+                    JSONObject info = new JSONObject(text);
+                    if (!"gigacam-server".equals(info.optString("type"))) {
+                        continue;
+                    }
+                    String url = info.optString("url");
+                    if (url.isEmpty()) {
+                        continue;
+                    }
+                    String label = info.optString("app", "GigaCam") + " "
+                            + info.optString("version") + " · "
+                            + info.optString("hostname", info.optString("ip"));
+                    found.put(url, label);
+                    JSONArray alternates = info.optJSONArray("alternates");
+                    for (int i = 0; alternates != null && i < alternates.length(); i++) {
+                        String alternate = alternates.optString(i);
+                        if (!alternate.isEmpty()) {
+                            found.put(alternate, label + " (alamat lain)");
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+                // Jaringan/firewall menolak: pesan di bawah yang menjelaskan.
+            } finally {
+                if (socket != null) {
+                    socket.close();
+                }
+            }
+
+            final LinkedHashMap<String, String> results = found;
+            runOnUiThread(() -> showDiscovered(results));
+        }, "gigacam-discovery").start();
+    }
+
+    private void showDiscovered(LinkedHashMap<String, String> results) {
+        scanButton.setEnabled(true);
+        foundList.removeAllViews();
+        if (results.isEmpty()) {
+            scanStatus.setText(
+                    "Tidak ada PC yang menjawab. Pastikan HP dan PC di Wi-Fi yang sama, "
+                            + "GigaCam di PC sedang berjalan, dan firewall PC mengizinkan UDP "
+                            + DISCOVERY_PORT + ". Sebagai gantinya, isi alamat PC secara manual di atas.");
+            return;
+        }
+        scanStatus.setText(results.size() + " PC ditemukan — ketuk untuk menyambung:");
+        for (Map.Entry<String, String> entry : results.entrySet()) {
+            final String url = entry.getKey();
+            Button item = new Button(this);
+            item.setText(entry.getValue() + "\n" + url);
+            item.setAllCaps(false);
+            item.setTextSize(13);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.topMargin = dp(8);
+            item.setOnClickListener(v -> connectToMaster(url));
+            foundList.addView(item, params);
+        }
     }
 
     // ---------------------------------------------------------------- izin

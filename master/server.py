@@ -34,7 +34,7 @@ from .config import (
 )
 from .frames import jpeg_size
 from .hub import Hub
-from .tls import primary_ip
+from .tls import local_ipv4s, primary_ip
 from .wsserver import Heartbeat, WebSocket, WsClosed
 
 CONTENT_TYPES = {
@@ -555,12 +555,21 @@ class MasterServer:
     def urls(self) -> dict:
         scheme = "https" if self.secure else "http"
         ws = "wss" if self.secure else "ws"
+        # Semua alamat lain yang bisa dicoba HP. Kalau PC punya beberapa adapter
+        # (Wi-Fi + Hyper-V/WSL/VPN), alamat utama bisa jadi bukan yang dijangkau
+        # HP; daftar ini membuat pengguna bisa mencoba alamat lain tanpa menebak.
+        alternates = [
+            f"{scheme}://{ip}:{self.http_port}/"
+            for ip in local_ipv4s()
+            if not ip.startswith("127.") and ip != self.url_ip
+        ]
         return {
             "app": f"{scheme}://{self.url_ip}:{self.http_port}/",
             "ws": f"{ws}://{self.url_ip}:{self.http_port}/ws",
             "ip": self.url_ip,
             "httpPort": self.http_port,
             "secure": self.secure,
+            "alternates": alternates,
         }
 
     def start(self) -> dict:
