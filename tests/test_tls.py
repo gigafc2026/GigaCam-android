@@ -168,6 +168,37 @@ def test_primary_ip_is_never_loopback_or_virtual_when_lan_exists():
         assert not primary_ip().startswith("127.")
 
 
+def test_urls_caches_local_address_lookup(monkeypatch):
+    """Pencarian alamat lokal tidak boleh diulang di setiap permintaan.
+
+    /api/info, /api/status, siaran penemuan, dan refresh jendela master semuanya
+    memanggil urls(). Kalau setiap panggilan menjalankan getaddrinfo(), HP bisa
+    menunggu lama sampai fetch()-nya dianggap gagal.
+    """
+    import master.server as server_module
+
+    calls: list[int] = []
+
+    def fake_local_ipv4s():
+        calls.append(1)
+        return ["127.0.0.1", "192.168.1.5", "172.28.16.1"]
+
+    monkeypatch.setattr(server_module, "local_ipv4s", fake_local_ipv4s)
+    server = MasterServer(Hub(pin="123456"), http_port=8443, tls=None, slave_dir=SLAVE_DIR)
+    server.url_ip = "192.168.1.5"
+
+    first = server.urls()
+    server.urls()
+    server.urls()
+    assert len(calls) == 1, "alamat lokal dihitung ulang di setiap permintaan"
+    assert first["alternates"] == ["http://172.28.16.1:8443/"]
+
+    # Setelah TTL lewat, alamat dihitung ulang (mis. Wi-Fi pindah jaringan).
+    server._alt_ips_at = 0.0
+    server.urls()
+    assert len(calls) == 2
+
+
 def test_urls_expose_alternate_addresses():
     server = MasterServer(Hub(pin="123456"), http_port=8443, tls=None, slave_dir=SLAVE_DIR)
     urls = server.urls()

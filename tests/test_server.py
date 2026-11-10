@@ -160,6 +160,24 @@ def test_websocket_stream_end_to_end(server):
     assert wait_for(lambda: not json.loads(http_get(server, "/api/status")[1])["cameras"])
 
 
+def test_handler_error_returns_json_instead_of_closing(server, monkeypatch):
+    """Kesalahan di handler harus jadi HTTP 500, bukan socket ditutup.
+
+    Socket yang ditutup tanpa jawaban adalah sumber pesan browser
+    "network error when attempting to fetch resource".
+    """
+
+    def boom(self):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(MasterServer, "urls", boom)
+    # /api/status memakai urls(); /api/info menyusun jawabannya sendiri.
+    status, body, headers = http_get(server, "/api/status")
+    assert status == 500
+    assert "boom" in json.loads(body)["error"]
+    assert "application/json" in headers["Content-Type"]
+
+
 def test_websocket_rejects_bad_token(server):
     with ws_connect(server) as socket_ws:
         socket_ws.send(json.dumps({"type": "hello", "token": "palsu"}))

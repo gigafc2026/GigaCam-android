@@ -164,6 +164,20 @@ class _AppHandler(BaseHTTPRequestHandler):
 
     # ---------------------------------------------------------------- GET
     def do_GET(self) -> None:  # noqa: N802 - API stdlib
+        try:
+            self._route()
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except Exception as exc:  # pragma: no cover - jalur darurat
+            # Tanpa ini socket ditutup tanpa jawaban, dan browser hanya melaporkan
+            # "network error when attempting to fetch resource" tanpa sebab.
+            self.app.hub.log(f"GET {self.path} gagal: {exc}")
+            try:
+                self._json(500, {"error": f"server error: {exc}"})
+            except OSError:
+                pass
+
+    def _route(self) -> None:
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
 
@@ -189,10 +203,19 @@ class _AppHandler(BaseHTTPRequestHandler):
         self.do_GET()
 
     def do_POST(self) -> None:  # noqa: N802
-        path = unquote(urlparse(self.path).path)
-        if path == "/api/pair":
-            return self._api_pair()
-        return self._json(404, {"error": "endpoint tidak dikenal"})
+        try:
+            path = unquote(urlparse(self.path).path)
+            if path == "/api/pair":
+                return self._api_pair()
+            return self._json(404, {"error": "endpoint tidak dikenal"})
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except Exception as exc:  # pragma: no cover - jalur darurat
+            self.app.hub.log(f"POST {self.path} gagal: {exc}")
+            try:
+                self._json(500, {"error": f"server error: {exc}"})
+            except OSError:
+                pass
 
     # ------------------------------------------------------------- statis
     def _static(self, rel: str) -> None:
@@ -534,6 +557,8 @@ class MasterServer:
         self.tls = tls
         self.quiet = quiet
         self.url_ip = primary_ip()
+        self._alt_ips: list[str] = []
+        self._alt_ips_at = 0.0
         self.stopping = False
         self._vcam_status_provider = vcam_status_provider
 
@@ -552,6 +577,20 @@ class MasterServer:
         except Exception as exc:  # pragma: no cover - defensif
             return {"available": False, "error": str(exc)}
 
+    def _alternate_ips(self) -> list[str]:
+        """Alamat lain di PC ini, dihitung paling sering setiap 30 detik.
+
+        Mencari alamat berarti memanggil getaddrinfo() + probe rute default, dan
+        di Windows itu bisa lambat. ``urls()`` dipanggil di setiap /api/info,
+        /api/status, siaran penemuan, dan setiap refresh jendela master, jadi
+        hasilnya di-cache supaya permintaan HP tidak ikut menunggu DNS.
+        """
+        now = time.time()
+        if not self._alt_ips or now - self._alt_ips_at > 30.0:
+            self._alt_ips = [ip for ip in local_ipv4s() if not ip.startswith("127.")]
+            self._alt_ips_at = now
+        return self._alt_ips
+
     def urls(self) -> dict:
         scheme = "https" if self.secure else "http"
         ws = "wss" if self.secure else "ws"
@@ -560,8 +599,8 @@ class MasterServer:
         # HP; daftar ini membuat pengguna bisa mencoba alamat lain tanpa menebak.
         alternates = [
             f"{scheme}://{ip}:{self.http_port}/"
-            for ip in local_ipv4s()
-            if not ip.startswith("127.") and ip != self.url_ip
+            for ip in self._alternate_ips()
+            if ip != self.url_ip
         ]
         return {
             "app": f"{scheme}://{self.url_ip}:{self.http_port}/",

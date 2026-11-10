@@ -35,6 +35,20 @@
         <a class="button ghost" id="httpsLink" href="#">Buka versi HTTPS</a>
       </section>
 
+      <!-- Master tidak bisa dihubungi -->
+      <section class="card warn hidden" id="connCard">
+        <h2>Tidak bisa menghubungi PC</h2>
+        <p id="connDetail">Koneksi ke master gagal.</p>
+        <p class="muted">
+          Pastikan GigaCam di PC masih berjalan, HP di Wi-Fi yang sama, dan alamat
+          yang dibuka sama dengan yang tampil di jendela master (biasanya
+          <b>https://&lt;ip-pc&gt;:8443/</b>). Kalau master baru dijalankan ulang dan
+          IP PC berubah, buka alamat barunya — aplikasi yang dipasang dari alamat
+          lama akan terus mencoba alamat itu.
+        </p>
+        <button class="button primary" id="retryButton">Coba lagi</button>
+      </section>
+
       <!-- 1. Pairing -->
       <section class="card" id="pairView">
         <h1>Hubungkan ke komputer</h1>

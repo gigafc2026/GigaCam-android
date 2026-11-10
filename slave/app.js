@@ -10,6 +10,9 @@ const els = {
   insecureCard: $('insecureCard'),
   insecureText: $('insecureText'),
   httpsLink: $('httpsLink'),
+  connCard: $('connCard'),
+  connDetail: $('connDetail'),
+  retryButton: $('retryButton'),
   pairView: $('pairView'),
   pairButton: $('pairButton'),
   pinInput: $('pinInput'),
@@ -138,17 +141,100 @@ function paint() {
 }
 
 // --------------------------------------------------------------------- init
+
+const API_TIMEOUT_MS = 8000;
+
+/**
+ * fetch() + timeout + satu kali ulangan, dengan pesan galat yang berguna.
+ *
+ * Pemanggilan fetch() polos di HP sering hanya menghasilkan
+ * "NetworkError: network error when attempting to fetch resource" tanpa
+ * keterangan: sertifikat ditolak, alamat/IP master berubah, atau permintaan
+ * diarahkan ke port lain. Di sini setiap kegagalan diterjemahkan menjadi teks
+ * yang bisa ditindaklanjuti, dan alamat yang sedang dipakai ikut ditampilkan.
+ */
+async function fetchJson(url, options = {}, attempts = 2) {
+  let lastError = null;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller
+      ? setTimeout(() => controller.abort(), API_TIMEOUT_MS)
+      : null;
+    try {
+      const res = await fetch(url, {
+        cache: 'no-store',
+        ...options,
+        signal: controller ? controller.signal : undefined,
+      });
+      const text = await res.text();
+      let data = {};
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch (e) {
+        data = {};
+      }
+      if (!res.ok) {
+        throw new Error(
+          (data && data.error) || 'Master menjawab HTTP ' + res.status + ' untuk ' + url
+        );
+      }
+      return data;
+    } catch (err) {
+      lastError = err;
+      if (attempt + 1 < attempts) {
+        await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+      }
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+  throw lastError || new Error('Tidak bisa menghubungi master.');
+}
+
+function describeFetchError(err) {
+  if (err && err.name === 'AbortError') {
+    return 'Master tidak menjawab dalam ' + Math.round(API_TIMEOUT_MS / 1000) + ' detik.';
+  }
+  if (err && err.name === 'NetworkError') {
+    return 'Koneksi ke master ditolak (jaringan atau sertifikat HTTPS).';
+  }
+  return (err && err.message) || 'Koneksi ke master gagal.';
+}
+
+function showConnectionProblem(err) {
+  setPill('tidak tersambung');
+  setDot('');
+  show(els.pairView, false);
+  show(els.camView, false);
+  if (!els.connCard) {
+    return;
+  }
+  // Alamat yang sedang dipakai ikut ditampilkan: kalau IP PC berubah (atau PWA
+  // lama dibuka dari cache), di sini langsung terlihat alamat mana yang gagal.
+  els.connDetail.textContent =
+    describeFetchError(err) + ' Alamat yang dibuka: ' + location.origin + '/';
+  show(els.connCard, true);
+}
+
 async function init() {
   const insecure = !window.isSecureContext;
   if (insecure) show(els.insecureCard, true);
+  show(els.connCard, false);
 
   els.nameInput.value = state.deviceName || '';
 
+  if (els.retryButton && !els.retryButton.dataset.wired) {
+    els.retryButton.dataset.wired = '1';
+    els.retryButton.addEventListener('click', () => {
+      show(els.connCard, false);
+      init();
+    });
+  }
+
   try {
-    const res = await fetch('/api/info', { cache: 'no-store' });
-    state.info = await res.json();
+    state.info = await fetchJson('/api/info');
   } catch (err) {
-    showError(els.pairError, 'Tidak bisa menghubungi aplikasi master. Pastikan sekomputer Wi-Fi yang sama.');
+    showConnectionProblem(err);
     return;
   }
 
@@ -224,15 +310,11 @@ async function pair(pin) {
   const name = (els.nameInput.value || '').trim() || 'HP';
   state.deviceName = name;
   localStorage.setItem('gigacam.name', name);
-  const res = await fetch('/api/pair', {
+  const data = await fetchJson('/api/pair', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ pin, deviceId: state.deviceId, name }),
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error || 'Pairing gagal (' + res.status + ')');
-  }
   state.token = data.token;
   localStorage.setItem('gigacam.token', data.token);
   if (data.wsUrl && state.info) state.info.wsUrl = data.wsUrl;
