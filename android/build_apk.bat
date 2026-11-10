@@ -1,5 +1,5 @@
 @echo off
-REM Build APK rilis ke ..\dist\GigaCam-1.2.0.apk
+REM Build APK rilis ke ..\dist\GigaCam-1.2.1.apk
 REM Butuh: JDK 17+ (JAVA_HOME) dan Android SDK (ANDROID_HOME, default D:\android-sdk).
 setlocal
 cd /d "%~dp0"
@@ -26,7 +26,7 @@ if errorlevel 1 (
 )
 
 if not exist "..\dist" mkdir "..\dist"
-copy /y "app\build\outputs\apk\release\app-release.apk" "..\dist\GigaCam-1.2.0.apk" >nul
+copy /y "app\build\outputs\apk\release\app-release.apk" "..\dist\GigaCam-1.2.1.apk" >nul
 echo.
-echo Selesai: dist\GigaCam-1.2.0.apk
+echo Selesai: dist\GigaCam-1.2.1.apk
 echo APK ini ditandatangani debug key, jadi bisa langsung dipasang (sideload).

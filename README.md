@@ -349,7 +349,7 @@ Dua artefak yang bisa langsung dipakai ada di `release/`:
 | Berkas | Untuk | Cara pakai |
 |---|---|---|
 | `GigaCam.exe` | PC Windows | Klik dua kali. Data dan sertifikat dibuat otomatis di folder `data` sebelah exe. Tanpa perlu Python. |
-| `GigaCam-1.2.0.apk` | HP Android | Pasang sekali per HP (sideload), lalu masukkan alamat PC. |
+| `GigaCam-1.2.1.apk` | HP Android | Pasang sekali per HP (sideload), lalu masukkan alamat PC. |
 
 ### Master sebagai exe
 
@@ -384,8 +384,8 @@ Yang ditambahkan pembungkusnya:
 
 #### Memasang di HP
 
-1. Pindahkan `GigaCam-1.2.0.apk` ke HP (kabel USB, Google Drive, atau
-   `adb install GigaCam-1.2.0.apk`).
+1. Pindahkan `GigaCam-1.2.1.apk` ke HP (kabel USB, Google Drive, atau
+   `adb install GigaCam-1.2.1.apk`).
 2. Buka berkasnya dan izinkan **Instal dari sumber tidak dikenal** untuk aplikasi
    pengelola berkas.
 3. Buka **GigaCam**, isi alamat PC yang tertera di jendela master, tekan
@@ -399,7 +399,7 @@ ditandatangani debug key — cukup untuk dipasang sendiri, belum untuk Play Stor
 
 ```bat
 build_exe.bat            :: -> dist\GigaCam.exe
-android\build_apk.bat    :: -> dist\GigaCam-1.2.0.apk
+android\build_apk.bat    :: -> dist\GigaCam-1.2.1.apk
 ```
 
 - **exe**: butuh Python **3.14** + PyInstaller; `build_exe.bat` memasang
@@ -417,7 +417,7 @@ setiap push ke `main`, dan menerbitkan **GitHub Release** (beserta
 `SHA256SUMS.txt`) saat tag `v*` didorong:
 
 ```bash
-git tag v1.2.0 && git push origin v1.2.0
+git tag v1.2.1 && git push origin v1.2.1
 ```
 
 **Keystore rilis tidak disimpan sebagai berkas terbuka.** Yang masuk repo hanya
